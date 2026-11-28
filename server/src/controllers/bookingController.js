@@ -155,7 +155,6 @@ export const createBooking = async (req, res) => {
             });
         }
 
-        // Chống đặt trùng ghế (HTTP 409)
         const existingBooking = await Booking.findOne({
             showtimeId,
             status: "confirmed",
@@ -188,5 +187,94 @@ export const createBooking = async (req, res) => {
         }
         console.error("Lỗi createBooking:", error);
         return res.status(500).json({ message: "Lỗi hệ thống khi đặt vé" });
+    }
+};
+
+// GET /api/bookings/my?page=1&limit=10 (Chặng 3.1 - Lịch sử đặt vé có phân trang)
+export const getMyBookings = async (req, res) => {
+    try {
+        const userId = req.user._id;
+        const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+        const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 10));
+        const skip = (page - 1) * limit;
+
+        const filter = { userId };
+        if (req.query.status && ["confirmed", "cancelled"].includes(req.query.status)) {
+            filter.status = req.query.status;
+        }
+
+        const [bookings, total] = await Promise.all([
+            Booking.find(filter)
+                .sort({ createdAt: -1 })
+                .skip(skip)
+                .limit(limit)
+                .populate({
+                    path: "showtimeId",
+                    select: "startTime endTime normalPrice vipPrice movieId roomId",
+                    populate: [
+                        { path: "movieId", select: "title poster duration" },
+                        { path: "roomId", select: "name" }
+                    ]
+                }),
+            Booking.countDocuments(filter)
+        ]);
+
+        const totalPages = Math.ceil(total / limit) || 1;
+
+        return res.status(200).json({
+            bookings,
+            page,
+            limit,
+            total,
+            totalPages
+        });
+    } catch (error) {
+        console.error("Lỗi getMyBookings:", error);
+        return res.status(500).json({ message: "Lỗi hệ thống khi tải lịch sử đặt vé" });
+    }
+};
+
+// PATCH /api/bookings/:id/cancel (Chặng 3.2 - Hủy vé & nhả ghế)
+export const cancelBooking = async (req, res) => {
+    try {
+        const userId = req.user._id;
+        const { id } = req.params;
+
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return res.status(400).json({ message: "Mã đơn đặt vé không hợp lệ" });
+        }
+
+        const booking = await Booking.findById(id).populate("showtimeId", "startTime");
+        if (!booking) {
+            return res.status(404).json({ message: "Không tìm thấy đơn đặt vé" });
+        }
+
+        // Chỉ chủ đơn vé mới được phép hủy
+        if (booking.userId.toString() !== userId.toString()) {
+            return res.status(403).json({ message: "Bạn không có quyền hủy đơn vé này" });
+        }
+
+        if (booking.status === "cancelled") {
+            return res.status(400).json({ message: "Đơn đặt vé này đã được hủy trước đó" });
+        }
+
+        // Kiểm tra điều kiện thời gian: phải hủy trước giờ chiếu ít nhất 30 phút
+        if (booking.showtimeId && booking.showtimeId.startTime) {
+            const cutoffMs = 30 * 60 * 1000;
+            const timeUntilShow = new Date(booking.showtimeId.startTime).getTime() - Date.now();
+            if (timeUntilShow <= cutoffMs) {
+                return res.status(400).json({
+                    message: "Chỉ có thể hủy vé trước giờ chiếu ít nhất 30 phút"
+                });
+            }
+        }
+
+        booking.status = "cancelled";
+        await booking.save();
+
+        return res.status(200).json({ booking });
+    } catch (error) {
+        console.error("Lỗi cancelBooking:", error);
+        return res.status(500).json({ message: "Lỗi hệ thống khi hủy vé" });
     }
 };
