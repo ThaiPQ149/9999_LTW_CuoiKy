@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import bookingApi from "../../api/bookingApi";
 
 const MAX_SEATS = 8;
+const HOLD_SECONDS = 5 * 60; // 5 phút = 300 giây
 
 const formatCurrency = (amount) =>
     new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(amount || 0);
@@ -18,6 +19,12 @@ const formatDateTime = (isoString) => {
     });
 };
 
+const formatCountdown = (totalSeconds) => {
+    const mins = Math.floor(totalSeconds / 60);
+    const secs = totalSeconds % 60;
+    return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+};
+
 const SeatSelectionPage = () => {
     const { showtimeId } = useParams();
     const navigate = useNavigate();
@@ -25,6 +32,7 @@ const SeatSelectionPage = () => {
     const [showtime, setShowtime] = useState(null);
     const [seats, setSeats] = useState([]);
     const [selectedSeats, setSelectedSeats] = useState([]);
+    const [secondsLeft, setSecondsLeft] = useState(HOLD_SECONDS);
     const [loading, setLoading] = useState(true);
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState("");
@@ -37,6 +45,7 @@ const SeatSelectionPage = () => {
             setLoading(true);
             setError("");
             setSelectedSeats([]);
+            setSecondsLeft(HOLD_SECONDS);
             try {
                 const res = await bookingApi.getSeatsByShowtime(showtimeId);
                 if (!isMounted) return;
@@ -57,6 +66,25 @@ const SeatSelectionPage = () => {
         };
     }, [showtimeId]);
 
+    // Bộ đếm ngược 5 phút giữ ghế
+    useEffect(() => {
+        if (loading || error) return;
+
+        const timer = setInterval(() => {
+            setSecondsLeft((prev) => {
+                if (prev === 1) {
+                    clearInterval(timer);
+                    alert("Đã hết 5 phút giữ ghế! Vui lòng chọn lại suất chiếu.");
+                    navigate(-1);
+                    return 0;
+                }
+                return prev - 1;
+            });
+        }, 1000);
+
+        return () => clearInterval(timer);
+    }, [loading, error, navigate]);
+
     const rows = useMemo(() => {
         const grouped = {};
         seats.forEach((seat) => {
@@ -72,7 +100,7 @@ const SeatSelectionPage = () => {
     }, [seats]);
 
     const handleToggleSeat = (seat) => {
-        if (seat.isBooked || submitting) return;
+        if (seat.isBooked || submitting || secondsLeft === 0) return;
         setNotice("");
 
         const exists = selectedSeats.some((s) => s.seatKey === seat.seatKey);
@@ -95,7 +123,7 @@ const SeatSelectionPage = () => {
     );
 
     const handleConfirmBooking = async () => {
-        if (selectedSeats.length === 0 || submitting) return;
+        if (selectedSeats.length === 0 || submitting || secondsLeft === 0) return;
 
         try {
             setSubmitting(true);
@@ -141,20 +169,36 @@ const SeatSelectionPage = () => {
         );
     }
 
-    const isSubmitDisabled = selectedSeats.length === 0 || submitting;
+    const isSubmitDisabled = selectedSeats.length === 0 || submitting || secondsLeft === 0;
+    const isUrgent = Math.floor(secondsLeft / 60) === 0;
 
     return (
         <div style={styles.container}>
             <div style={styles.header}>
-                <button type="button" style={styles.backBtn} onClick={() => navigate(-1)}>
-                    ← Quay lại
-                </button>
-                <div>
-                    <h2 style={styles.title}>{showtime?.movie?.title || "Chọn ghế xem phim"}</h2>
-                    <p style={styles.subTitle}>
-                        Phòng: <strong>{showtime?.room?.name}</strong> • Suất chiếu:{" "}
-                        <strong>{formatDateTime(showtime?.startTime)}</strong>
-                    </p>
+                <div style={styles.headerLeft}>
+                    <button type="button" style={styles.backBtn} onClick={() => navigate(-1)}>
+                        ← Quay lại
+                    </button>
+                    <div>
+                        <h2 style={styles.title}>{showtime?.movie?.title || "Chọn ghế xem phim"}</h2>
+                        <p style={styles.subTitle}>
+                            Phòng: <strong>{showtime?.room?.name}</strong> • Suất chiếu:{" "}
+                            <strong>{formatDateTime(showtime?.startTime)}</strong>
+                        </p>
+                    </div>
+                </div>
+
+                {/* Đồng hồ đếm ngược 5 phút */}
+                <div
+                    style={{
+                        ...styles.timerBox,
+                        backgroundColor: isUrgent ? "#fef2f2" : "#f8fafc",
+                        borderColor: isUrgent ? "#ef4444" : "#cbd5e1",
+                        color: isUrgent ? "#dc2626" : "#0f172a"
+                    }}
+                >
+                    <span style={styles.timerLabel}>Thời gian giữ ghế</span>
+                    <span style={styles.timerValue}>{formatCountdown(secondsLeft)}</span>
                 </div>
             </div>
 
@@ -309,7 +353,15 @@ const SeatSelectionPage = () => {
 const styles = {
     container: { maxWidth: 1100, margin: "24px auto", padding: "0 16px" },
     centerBox: { textAlign: "center", padding: "60px 16px", fontSize: 16 },
-    header: { display: "flex", alignItems: "center", gap: 16, marginBottom: 20 },
+    header: {
+        display: "flex",
+        justifyContent: "space-between",
+        alignItems: "center",
+        flexWrap: "wrap",
+        gap: 16,
+        marginBottom: 20
+    },
+    headerLeft: { display: "flex", alignItems: "center", gap: 16 },
     backBtn: {
         padding: "8px 14px",
         borderRadius: 6,
@@ -319,6 +371,17 @@ const styles = {
     },
     title: { margin: 0, fontSize: 22 },
     subTitle: { margin: "4px 0 0", color: "#475569", fontSize: 14 },
+    timerBox: {
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        padding: "8px 16px",
+        borderRadius: 10,
+        border: "1px solid #cbd5e1",
+        minWidth: 135
+    },
+    timerLabel: { fontSize: 12, opacity: 0.8 },
+    timerValue: { fontSize: 20, fontWeight: 700, fontVariantNumeric: "tabular-nums" },
     alertBox: {
         backgroundColor: "#fef2f2",
         color: "#b91c1c",
