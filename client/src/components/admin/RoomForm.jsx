@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Input from "../common/Input";
 import Button from "../common/Button";
 import ErrorMessage from "../common/ErrorMessage";
@@ -41,6 +41,11 @@ const RoomForm = ({ initialValues, submitLabel = "Lưu", onSubmit, onCancel }) =
     const [errors, setErrors] = useState({});
     const [formError, setFormError] = useState("");
     const [submitting, setSubmitting] = useState(false);
+    const nameInputRef = useRef(null);
+    useEffect(() => {
+        nameInputRef.current?.focus();
+    }, []);
+
 
     const rowsValid = isValidCount(values.totalRows, MAX_ROWS);
     const seatsValid = isValidCount(values.seatsPerRow, MAX_SEATS_PER_ROW);
@@ -102,6 +107,7 @@ const RoomForm = ({ initialValues, submitLabel = "Lưu", onSubmit, onCancel }) =
         <form className="form-layout" onSubmit={handleSubmit} noValidate>
             <div className="form-panel">
                 <Input
+                    ref={nameInputRef}
                     label="Tên phòng"
                     name="name"
                     value={values.name}

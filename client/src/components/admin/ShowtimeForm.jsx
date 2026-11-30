@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Input from "../common/Input";
 import Select from "../common/Select";
 import Button from "../common/Button";
@@ -42,6 +42,12 @@ const ShowtimeForm = ({ initialValues, movies, rooms, submitLabel = "Lưu", onSu
     const [errors, setErrors] = useState({});
     const [formError, setFormError] = useState("");
     const [submitting, setSubmitting] = useState(false);
+    const movieSelectRef = useRef(null);
+    
+    useEffect(() => {
+        movieSelectRef.current?.focus();
+    }, []);
+
 
     const selectedMovie = movies.find(({ _id }) => _id === values.movieId);
 
@@ -92,7 +98,13 @@ const ShowtimeForm = ({ initialValues, movies, rooms, submitLabel = "Lưu", onSu
 
     return (
         <form className="form-single" onSubmit={handleSubmit} noValidate>
-            <Select label="Phim" name="movieId" value={values.movieId} onChange={handleChange} error={errors.movieId}>
+            <Select
+            label="Phim"
+            ref={movieSelectRef}
+            name="movieId" 
+            value={values.movieId} 
+            onChange={handleChange} 
+            error={errors.movieId}>
                 <option value="">Chọn phim</option>
                 {movies.map(({ _id, title, duration }) => (
                     <option key={_id} value={_id}>
@@ -100,7 +112,12 @@ const ShowtimeForm = ({ initialValues, movies, rooms, submitLabel = "Lưu", onSu
                     </option>
                 ))}
             </Select>
-            <Select label="Phòng chiếu" name="roomId" value={values.roomId} onChange={handleChange} error={errors.roomId}>
+            <Select
+            label="Phòng chiếu"
+            name="roomId"
+            value={values.roomId}
+            onChange={handleChange}
+            error={errors.roomId}>
                 <option value="">Chọn phòng</option>
                 {rooms.map(({ _id, name }) => (
                     <option key={_id} value={_id}>
