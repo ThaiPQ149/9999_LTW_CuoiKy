@@ -13,6 +13,8 @@ import AdminMoviesPage from "./pages/admin/AdminMoviesPage";
 import AdminRoomsPage from "./pages/admin/AdminRoomsPage";
 import AdminShowtimesPage from "./pages/admin/AdminShowtimesPage";
 import AdminRevenuePage from "./pages/admin/AdminRevenuePage";
+import AdminRoomFormPage from "./pages/admin/AdminRoomFormPage";
+import AdminShowtimeFormPage from "./pages/admin/AdminShowtimeFormPage";
 import NotFoundPage from "./pages/NotFoundPage";
 
 const App = () => (
@@ -34,7 +36,11 @@ const App = () => (
                 <Route index element={<Navigate to="movies" replace />} />
                 <Route path="movies" element={<AdminMoviesPage />} />
                 <Route path="rooms" element={<AdminRoomsPage />} />
+                <Route path="rooms/new" element={<AdminRoomFormPage />} />
+                <Route path="rooms/:id/edit" element={<AdminRoomFormPage />} />
                 <Route path="showtimes" element={<AdminShowtimesPage />} />
+                <Route path="showtimes/new" element={<AdminShowtimeFormPage />} />
+                <Route path="showtimes/:id/edit" element={<AdminShowtimeFormPage />} />
                 <Route path="revenue" element={<AdminRevenuePage />} />
             </Route>
         </Route>
