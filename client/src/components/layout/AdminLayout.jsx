@@ -1,5 +1,6 @@
 import { Link, NavLink, Outlet } from "react-router-dom";
 import ThemeToggle from "../common/ThemeToggle";
+import "../../styles/admin.css";
 
 const navClass = ({ isActive }) => (isActive ? "admin-link active" : "admin-link");
 
