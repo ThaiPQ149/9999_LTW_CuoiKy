@@ -258,13 +258,13 @@ export const cancelBooking = async (req, res) => {
             return res.status(400).json({ message: "Đơn đặt vé này đã được hủy trước đó" });
         }
 
-        // Kiểm tra điều kiện thời gian: phải hủy trước giờ chiếu ít nhất 30 phút
+        // Kiểm tra điều kiện thời gian: phải hủy trước giờ chiếu ít nhất 2 tiếng
         if (booking.showtimeId && booking.showtimeId.startTime) {
-            const cutoffMs = 30 * 60 * 1000;
+            const cutoffMs = 2 * 60 * 60 * 1000;
             const timeUntilShow = new Date(booking.showtimeId.startTime).getTime() - Date.now();
             if (timeUntilShow <= cutoffMs) {
                 return res.status(400).json({
-                    message: "Chỉ có thể hủy vé trước giờ chiếu ít nhất 30 phút"
+                    message: "Chỉ có thể hủy vé trước giờ chiếu ít nhất 2 tiếng"
                 });
             }
         }

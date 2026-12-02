@@ -89,7 +89,7 @@ const MyTicketsPage = () => {
         if (booking.status !== "confirmed") return false;
         const startTime = booking.showtimeId?.startTime;
         if (!startTime) return false;
-        const cutoffMs = 30 * 60 * 1000;
+        const cutoffMs = 2 * 60 * 60 * 1000;
         const diffMs = new Date(startTime).getTime() - nowMs;
         return Math.sign(diffMs - cutoffMs) === 1;
     };
@@ -242,7 +242,7 @@ const MyTicketsPage = () => {
                                         ) : (
                                             isConfirmed && (
                                                 <span style={styles.mutedNote}>
-                                                    Đã quá hạn hủy vé (trước giờ chiếu 30 phút)
+                                                    Đã quá hạn hủy vé (trước giờ chiếu 2 tiếng)
                                                 </span>
                                             )
                                         )}
