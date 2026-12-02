@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
 import { useNavigate, useParams } from "react-router-dom";
 import bookingApi from "../../api/bookingApi";
+import { MAX_SEATS, clearSeats, setShowtime, toggleSeat } from "../../features/seats/seatSlice";
 
-const MAX_SEATS = 8;
 const HOLD_SECONDS = 5 * 60; // 5 phút = 300 giây
 
 const formatCurrency = (amount) =>
@@ -28,10 +29,13 @@ const formatCountdown = (totalSeconds) => {
 const SeatSelectionPage = () => {
     const { showtimeId } = useParams();
     const navigate = useNavigate();
+    const dispatch = useDispatch();
 
-    const [showtime, setShowtime] = useState(null);
+    // 1. Lấy danh sách ghế đang chọn từ Redux Toolkit
+    const selectedSeats = useSelector((state) => state.seats.selectedSeats);
+
+    const [showtime, setShowtimeData] = useState(null);
     const [seats, setSeats] = useState([]);
-    const [selectedSeats, setSelectedSeats] = useState([]);
     const [secondsLeft, setSecondsLeft] = useState(HOLD_SECONDS);
     const [loading, setLoading] = useState(true);
     const [submitting, setSubmitting] = useState(false);
@@ -41,15 +45,17 @@ const SeatSelectionPage = () => {
     useEffect(() => {
         let isMounted = true;
 
+        // 2. Đồng bộ showtimeId vào Redux store khi vào trang
+        dispatch(setShowtime(showtimeId));
+
         const loadSeats = async () => {
             setLoading(true);
             setError("");
-            setSelectedSeats([]);
             setSecondsLeft(HOLD_SECONDS);
             try {
                 const res = await bookingApi.getSeatsByShowtime(showtimeId);
                 if (!isMounted) return;
-                setShowtime(res.data.showtime);
+                setShowtimeData(res.data.showtime);
                 setSeats(res.data.seats || []);
             } catch (err) {
                 if (!isMounted) return;
@@ -64,9 +70,9 @@ const SeatSelectionPage = () => {
         return () => {
             isMounted = false;
         };
-    }, [showtimeId]);
+    }, [showtimeId, dispatch]);
 
-    // Bộ đếm ngược 5 phút giữ ghế
+    // Bộ đếm ngược 5 phút giữ ghế -> hết giờ dispatch clearSeats()
     useEffect(() => {
         if (loading || error) return;
 
@@ -74,6 +80,7 @@ const SeatSelectionPage = () => {
             setSecondsLeft((prev) => {
                 if (prev === 1) {
                     clearInterval(timer);
+                    dispatch(clearSeats());
                     alert("Đã hết 5 phút giữ ghế! Vui lòng chọn lại suất chiếu.");
                     navigate(-1);
                     return 0;
@@ -83,7 +90,7 @@ const SeatSelectionPage = () => {
         }, 1000);
 
         return () => clearInterval(timer);
-    }, [loading, error, navigate]);
+    }, [loading, error, navigate, dispatch]);
 
     const rows = useMemo(() => {
         const grouped = {};
@@ -99,22 +106,28 @@ const SeatSelectionPage = () => {
             }));
     }, [seats]);
 
+    // 3. Kiểm tra giới hạn 8 ghế trước khi dispatch toggleSeat
     const handleToggleSeat = (seat) => {
         if (seat.isBooked || submitting || secondsLeft === 0) return;
         setNotice("");
 
-        const exists = selectedSeats.some((s) => s.seatKey === seat.seatKey);
-        if (exists) {
-            setSelectedSeats((prev) => prev.filter((s) => s.seatKey !== seat.seatKey));
-            return;
-        }
+        const isAlreadySelected = selectedSeats.some(
+            (s) => s.row === seat.row && s.number === seat.number
+        );
 
-        if (selectedSeats.length === MAX_SEATS) {
+        if (!isAlreadySelected && selectedSeats.length === MAX_SEATS) {
             setNotice(`Bạn chỉ được chọn tối đa ${MAX_SEATS} ghế cho mỗi lần đặt.`);
             return;
         }
 
-        setSelectedSeats((prev) => [...prev, seat]);
+        dispatch(
+            toggleSeat({
+                row: seat.row,
+                number: seat.number,
+                type: seat.type,
+                price: seat.price
+            })
+        );
     };
 
     const totalPrice = useMemo(
@@ -133,6 +146,9 @@ const SeatSelectionPage = () => {
                 seats: selectedSeats.map(({ row, number }) => ({ row, number }))
             };
             await bookingApi.createBooking(payload);
+
+            // Đặt xong -> xóa danh sách ghế trong Redux store
+            dispatch(clearSeats());
             alert("Đặt vé thành công! Đang chuyển tới trang Vé của tôi.");
             navigate("/my-tickets");
         } catch (err) {
@@ -144,10 +160,23 @@ const SeatSelectionPage = () => {
                 const res = await bookingApi.getSeatsByShowtime(showtimeId);
                 const latestSeats = res.data.seats || [];
                 setSeats(latestSeats);
+
                 const bookedSet = new Set(
                     latestSeats.filter((s) => s.isBooked).map((s) => s.seatKey)
                 );
-                setSelectedSeats((prev) => prev.filter((s) => !bookedSet.has(s.seatKey)));
+                selectedSeats.forEach((s) => {
+                    const key = `${s.row}${s.number}`;
+                    if (bookedSet.has(key)) {
+                        dispatch(
+                            toggleSeat({
+                                row: s.row,
+                                number: s.number,
+                                type: s.type,
+                                price: s.price
+                            })
+                        );
+                    }
+                });
             }
         } finally {
             setSubmitting(false);
@@ -217,7 +246,7 @@ const SeatSelectionPage = () => {
                                 <div style={styles.rowSeats}>
                                     {items.map((seat) => {
                                         const isSelected = selectedSeats.some(
-                                            (s) => s.seatKey === seat.seatKey
+                                            (s) => s.row === seat.row && s.number === seat.number
                                         );
                                         let bg = "#e2e8f0";
                                         let color = "#1e293b";
@@ -319,7 +348,7 @@ const SeatSelectionPage = () => {
                             {selectedSeats.length === 0
                                 ? "Chưa chọn ghế"
                                 : selectedSeats
-                                      .map((s) => s.seatKey)
+                                      .map((s) => `${s.row}${s.number}`)
                                       .sort()
                                       .join(", ")}
                         </strong>
