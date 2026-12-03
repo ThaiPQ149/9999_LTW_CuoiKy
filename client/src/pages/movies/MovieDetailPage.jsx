@@ -125,7 +125,7 @@ const ShowtimeCard = ({ showtime }) => (
       )}
     </div>
 
-    <Link to={`/booking/${showtime._id}`} className="btn btn-primary">
+    <Link to={`/booking/${showtime._id || showtime.id}`} className="btn btn-primary">
       Chọn ghế
     </Link>
   </div>
@@ -277,7 +277,7 @@ const MovieDetailPage = () => {
         ) : (
           <div style={styles.showtimeGrid}>
             {showtimes.map((showtime) => (
-              <ShowtimeCard key={showtime._id} showtime={showtime} />
+              <ShowtimeCard key={showtime._id || showtime.id} showtime={showtime} />
             ))}
           </div>
         )}

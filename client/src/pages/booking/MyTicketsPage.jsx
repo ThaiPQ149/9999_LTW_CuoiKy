@@ -128,7 +128,7 @@ const MyTicketsPage = () => {
             <div style={styles.headerRow}>
                 <div>
                     <h2 style={styles.title}>Vé của tôi</h2>
-                    <p style={styles.subTitle}>Tổng cộng: {total} đơn đặt vé</p>
+                    <p className="muted" style={styles.subTitle}>Tổng cộng: {total} đơn đặt vé</p>
                 </div>
 
                 <div style={styles.filterGroup}>
@@ -136,20 +136,24 @@ const MyTicketsPage = () => {
                         { label: "Tất cả", value: "" },
                         { label: "Đã đặt", value: "confirmed" },
                         { label: "Đã hủy", value: "cancelled" }
-                    ].map((tab) => (
-                        <button
-                            key={tab.value}
-                            type="button"
-                            onClick={() => handleChangeFilter(tab.value)}
-                            style={{
-                                ...styles.filterBtn,
-                                backgroundColor: statusFilter === tab.value ? "#1e293b" : "#fff",
-                                color: statusFilter === tab.value ? "#fff" : "#334155"
-                            }}
-                        >
-                            {tab.label}
-                        </button>
-                    ))}
+                    ].map((tab) => {
+                        const isActive = statusFilter === tab.value;
+                        return (
+                            <button
+                                key={tab.value}
+                                type="button"
+                                onClick={() => handleChangeFilter(tab.value)}
+                                style={{
+                                    ...styles.filterBtn,
+                                    backgroundColor: isActive ? "#dc2626" : "var(--surface)",
+                                    color: isActive ? "#ffffff" : "var(--text)",
+                                    borderColor: isActive ? "#dc2626" : "var(--border)"
+                                }}
+                            >
+                                {tab.label}
+                            </button>
+                        );
+                    })}
                 </div>
             </div>
 
@@ -157,7 +161,7 @@ const MyTicketsPage = () => {
             {error && <div style={styles.errorBox}>{error}</div>}
 
             {loading ? (
-                <div style={styles.centerBox}>Đang tải lịch sử đặt vé...</div>
+                <div className="muted" style={styles.centerBox}>Đang tải lịch sử đặt vé...</div>
             ) : bookings.length === 0 ? (
                 <div style={styles.emptyBox}>
                     <p style={{ marginBottom: 12 }}>Bạn chưa có đơn đặt vé nào trong mục này.</p>
@@ -191,22 +195,27 @@ const MyTicketsPage = () => {
                                         <span
                                             style={{
                                                 ...styles.badge,
-                                                backgroundColor: isConfirmed ? "#dcfce7" : "#fee2e2",
-                                                color: isConfirmed ? "#166534" : "#991b1b"
+                                                backgroundColor: isConfirmed
+                                                    ? "rgba(22, 163, 74, 0.18)"
+                                                    : "rgba(239, 68, 68, 0.18)",
+                                                color: isConfirmed ? "#22c55e" : "#ef4444",
+                                                border: isConfirmed
+                                                    ? "1px solid rgba(34, 197, 94, 0.4)"
+                                                    : "1px solid rgba(239, 68, 68, 0.4)"
                                             }}
                                         >
                                             {isConfirmed ? "Đã xác nhận" : "Đã hủy"}
                                         </span>
                                     </div>
 
-                                    <p style={styles.metaText}>
-                                        Phòng chiếu: <strong>{room?.name || "N/A"}</strong> • Suất
-                                        chiếu: <strong>{formatDateTime(booking.showtimeId?.startTime)}</strong>
+                                    <p className="muted" style={styles.metaText}>
+                                        Phòng chiếu: <strong style={styles.strongText}>{room?.name || "N/A"}</strong> • Suất
+                                        chiếu: <strong style={styles.strongText}>{formatDateTime(booking.showtimeId?.startTime)}</strong>
                                     </p>
 
-                                    <p style={styles.metaText}>
+                                    <p className="muted" style={styles.metaText}>
                                         Ghế đã đặt:{" "}
-                                        <strong>
+                                        <strong style={styles.strongText}>
                                             {booking.seats
                                                 ?.map(
                                                     (s) =>
@@ -218,9 +227,9 @@ const MyTicketsPage = () => {
                                         </strong>
                                     </p>
 
-                                    <p style={styles.metaText}>
+                                    <p className="muted" style={styles.metaText}>
                                         Ngày đặt: {formatDateTime(booking.createdAt)} • Mã vé:{" "}
-                                        <code style={{ fontSize: 12 }}>{booking._id}</code>
+                                        <code style={styles.codeText}>{booking._id}</code>
                                     </p>
 
                                     <div style={styles.cardBottom}>
@@ -241,7 +250,7 @@ const MyTicketsPage = () => {
                                             </button>
                                         ) : (
                                             isConfirmed && (
-                                                <span style={styles.mutedNote}>
+                                                <span className="muted" style={styles.mutedNote}>
                                                     Đã quá hạn hủy vé (trước giờ chiếu 2 tiếng)
                                                 </span>
                                             )
@@ -290,7 +299,7 @@ const MyTicketsPage = () => {
 };
 
 const styles = {
-    container: { maxWidth: 960, margin: "24px auto", padding: "0 16px" },
+    container: { maxWidth: 960, margin: "24px auto", padding: "0 16px", color: "var(--text)" },
     headerRow: {
         display: "flex",
         justifyContent: "space-between",
@@ -299,47 +308,56 @@ const styles = {
         gap: 12,
         marginBottom: 20
     },
-    title: { margin: 0, fontSize: 24 },
-    subTitle: { margin: "4px 0 0", color: "#64748b", fontSize: 14 },
+    title: { margin: 0, fontSize: 24, color: "var(--text)" },
+    subTitle: { margin: "4px 0 0", fontSize: 14 },
+    strongText: { color: "var(--text)" },
+    codeText: {
+        fontSize: 12,
+        padding: "2px 6px",
+        borderRadius: 4,
+        backgroundColor: "rgba(148, 163, 184, 0.16)",
+        color: "var(--text)"
+    },
     filterGroup: { display: "flex", gap: 8 },
     filterBtn: {
         padding: "8px 14px",
-        borderRadius: 8,
-        border: "1px solid #cbd5e1",
+        borderRadius: "var(--radius, 8px)",
+        border: "1px solid var(--border)",
         fontSize: 13,
         fontWeight: 600,
         cursor: "pointer"
     },
     successBox: {
-        backgroundColor: "#dcfce7",
-        color: "#166534",
-        border: "1px solid #86efac",
+        backgroundColor: "rgba(22, 163, 74, 0.16)",
+        color: "#22c55e",
+        border: "1px solid rgba(34, 197, 94, 0.45)",
         padding: "12px 16px",
-        borderRadius: 8,
+        borderRadius: "var(--radius, 8px)",
         marginBottom: 16
     },
     errorBox: {
-        backgroundColor: "#fef2f2",
-        color: "#b91c1c",
-        border: "1px solid #fecaca",
+        backgroundColor: "rgba(239, 68, 68, 0.16)",
+        color: "#ef4444",
+        border: "1px solid rgba(239, 68, 68, 0.45)",
         padding: "12px 16px",
-        borderRadius: 8,
+        borderRadius: "var(--radius, 8px)",
         marginBottom: 16
     },
-    centerBox: { textAlign: "center", padding: "48px 16px", color: "#475569" },
+    centerBox: { textAlign: "center", padding: "48px 16px" },
     emptyBox: {
         textAlign: "center",
         padding: "48px 16px",
-        backgroundColor: "#fff",
-        borderRadius: 12,
-        border: "1px solid #e2e8f0"
+        backgroundColor: "var(--surface)",
+        color: "var(--text)",
+        borderRadius: "var(--radius, 12px)",
+        border: "1px solid var(--border)"
     },
     primaryLink: {
         display: "inline-block",
         padding: "10px 18px",
         backgroundColor: "#dc2626",
         color: "#fff",
-        borderRadius: 8,
+        borderRadius: "var(--radius, 8px)",
         textDecoration: "none",
         fontWeight: 600
     },
@@ -347,15 +365,15 @@ const styles = {
     card: {
         display: "flex",
         gap: 16,
-        backgroundColor: "#fff",
-        border: "1px solid #e2e8f0",
-        borderRadius: 12,
+        backgroundColor: "var(--surface)",
+        border: "1px solid var(--border)",
+        borderRadius: "var(--radius, 12px)",
         padding: 16
     },
     poster: { width: 90, height: 130, objectFit: "cover", borderRadius: 8, flexShrink: 0 },
     cardBody: { flex: 1, display: "flex", flexDirection: "column", justifyContent: "space-between" },
     cardTop: { display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 },
-    movieTitle: { margin: 0, fontSize: 18 },
+    movieTitle: { margin: 0, fontSize: 18, color: "var(--text)" },
     badge: {
         padding: "4px 10px",
         borderRadius: 999,
@@ -363,16 +381,16 @@ const styles = {
         fontWeight: 600,
         whiteSpace: "nowrap"
     },
-    metaText: { margin: "6px 0", fontSize: 14, color: "#475569" },
+    metaText: { margin: "6px 0", fontSize: 14 },
     cardBottom: {
         display: "flex",
         justifyContent: "space-between",
         alignItems: "center",
         marginTop: 10,
         paddingTop: 10,
-        borderTop: "1px solid #f1f5f9"
+        borderTop: "1px solid var(--border)"
     },
-    priceText: { fontSize: 16, fontWeight: 700, color: "#dc2626" },
+    priceText: { fontSize: 16, fontWeight: 700, color: "#ef4444" },
     cancelBtn: {
         padding: "8px 16px",
         backgroundColor: "#ef4444",
@@ -383,7 +401,7 @@ const styles = {
         fontWeight: 600,
         cursor: "pointer"
     },
-    mutedNote: { fontSize: 12, color: "#94a3b8", fontStyle: "italic" },
+    mutedNote: { fontSize: 12, fontStyle: "italic" },
     pagination: {
         display: "flex",
         justifyContent: "center",
@@ -394,12 +412,13 @@ const styles = {
     pageBtn: {
         padding: "8px 14px",
         borderRadius: 6,
-        border: "1px solid #cbd5e1",
-        backgroundColor: "#fff",
+        border: "1px solid var(--border)",
+        backgroundColor: "var(--surface)",
+        color: "var(--text)",
         fontSize: 13,
         fontWeight: 600
     },
-    pageInfo: { fontSize: 14, color: "#334155" }
+    pageInfo: { fontSize: 14, color: "var(--text)" }
 };
 
 export default MyTicketsPage;
