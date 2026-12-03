@@ -5,6 +5,7 @@ import bookingApi from "../../api/bookingApi";
 import { MAX_SEATS, clearSeats, setShowtime, toggleSeat } from "../../features/seats/seatSlice";
 
 const HOLD_SECONDS = 5 * 60; // 5 phút = 300 giây
+const OBJECT_ID_REGEX = /^[0-9a-fA-F]{24}$/;
 
 const formatCurrency = (amount) =>
     new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(amount || 0);
@@ -45,13 +46,23 @@ const SeatSelectionPage = () => {
     useEffect(() => {
         let isMounted = true;
 
-        // 2. Đồng bộ showtimeId vào Redux store khi vào trang
-        dispatch(setShowtime(showtimeId));
-
         const loadSeats = async () => {
+            if (!showtimeId || !OBJECT_ID_REGEX.test(showtimeId)) {
+                if (isMounted) {
+                    setError("Mã suất chiếu không hợp lệ. Vui lòng chọn lại suất chiếu từ trang phim.");
+                    setLoading(false);
+                }
+                return;
+            }
+
             setLoading(true);
             setError("");
+            setNotice("");
             setSecondsLeft(HOLD_SECONDS);
+
+            // 2. Đồng bộ showtimeId vào Redux store khi vào trang
+            dispatch(setShowtime(showtimeId));
+
             try {
                 const res = await bookingApi.getSeatsByShowtime(showtimeId);
                 if (!isMounted) return;
@@ -190,7 +201,7 @@ const SeatSelectionPage = () => {
     if (error) {
         return (
             <div style={styles.centerBox}>
-                <p style={{ color: "#dc2626", marginBottom: 12 }}>{error}</p>
+                <p style={{ color: "#ef4444", marginBottom: 12 }}>{error}</p>
                 <button type="button" style={styles.secondaryBtn} onClick={() => navigate(-1)}>
                     Quay lại
                 </button>
@@ -210,9 +221,9 @@ const SeatSelectionPage = () => {
                     </button>
                     <div>
                         <h2 style={styles.title}>{showtime?.movie?.title || "Chọn ghế xem phim"}</h2>
-                        <p style={styles.subTitle}>
-                            Phòng: <strong>{showtime?.room?.name}</strong> • Suất chiếu:{" "}
-                            <strong>{formatDateTime(showtime?.startTime)}</strong>
+                        <p className="muted" style={styles.subTitle}>
+                            Phòng: <strong style={styles.strongText}>{showtime?.room?.name}</strong> • Suất chiếu:{" "}
+                            <strong style={styles.strongText}>{formatDateTime(showtime?.startTime)}</strong>
                         </p>
                     </div>
                 </div>
@@ -221,9 +232,9 @@ const SeatSelectionPage = () => {
                 <div
                     style={{
                         ...styles.timerBox,
-                        backgroundColor: isUrgent ? "#fef2f2" : "#f8fafc",
-                        borderColor: isUrgent ? "#ef4444" : "#cbd5e1",
-                        color: isUrgent ? "#dc2626" : "#0f172a"
+                        backgroundColor: isUrgent ? "rgba(239, 68, 68, 0.14)" : "var(--surface)",
+                        borderColor: isUrgent ? "#ef4444" : "var(--border)",
+                        color: isUrgent ? "#ef4444" : "var(--text)"
                     }}
                 >
                     <span style={styles.timerLabel}>Thời gian giữ ghế</span>
@@ -242,28 +253,28 @@ const SeatSelectionPage = () => {
                     <div style={styles.rowsWrapper}>
                         {rows.map(({ row, items }) => (
                             <div key={row} style={styles.seatRow}>
-                                <span style={styles.rowLabel}>{row}</span>
+                                <span className="muted" style={styles.rowLabel}>{row}</span>
                                 <div style={styles.rowSeats}>
                                     {items.map((seat) => {
                                         const isSelected = selectedSeats.some(
                                             (s) => s.row === seat.row && s.number === seat.number
                                         );
-                                        let bg = "#e2e8f0";
-                                        let color = "#1e293b";
-                                        let border = "1px solid #cbd5e1";
+                                        let bg = "rgba(148, 163, 184, 0.18)";
+                                        let color = "var(--text)";
+                                        let border = "1px solid var(--border)";
 
                                         if (seat.isBooked) {
-                                            bg = "#94a3b8";
-                                            color = "#f8fafc";
-                                            border = "1px solid #64748b";
+                                            bg = "rgba(100, 116, 139, 0.35)";
+                                            color = "var(--muted)";
+                                            border = "1px solid rgba(100, 116, 139, 0.45)";
                                         } else if (isSelected) {
                                             bg = "#16a34a";
                                             color = "#ffffff";
                                             border = "1px solid #15803d";
                                         } else if (seat.type === "vip") {
-                                            bg = "#fef3c7";
-                                            color = "#92400e";
-                                            border = "1px solid #f59e0b";
+                                            bg = "rgba(245, 158, 11, 0.22)";
+                                            color = "#f59e0b";
+                                            border = "1px solid rgba(245, 158, 11, 0.65)";
                                         }
 
                                         return (
@@ -281,7 +292,7 @@ const SeatSelectionPage = () => {
                                                     color,
                                                     border,
                                                     cursor: seat.isBooked ? "not-allowed" : "pointer",
-                                                    opacity: seat.isBooked ? 0.65 : 1
+                                                    opacity: seat.isBooked ? 0.55 : 1
                                                 }}
                                             >
                                                 {seat.seatKey}
@@ -289,7 +300,7 @@ const SeatSelectionPage = () => {
                                         );
                                     })}
                                 </div>
-                                <span style={styles.rowLabel}>{row}</span>
+                                <span className="muted" style={styles.rowLabel}>{row}</span>
                             </div>
                         ))}
                     </div>
@@ -299,8 +310,8 @@ const SeatSelectionPage = () => {
                             <span
                                 style={{
                                     ...styles.legendBox,
-                                    backgroundColor: "#e2e8f0",
-                                    border: "1px solid #cbd5e1"
+                                    backgroundColor: "rgba(148, 163, 184, 0.18)",
+                                    border: "1px solid var(--border)"
                                 }}
                             />
                             <span>Ghế thường ({formatCurrency(showtime?.normalPrice)})</span>
@@ -309,8 +320,8 @@ const SeatSelectionPage = () => {
                             <span
                                 style={{
                                     ...styles.legendBox,
-                                    backgroundColor: "#fef3c7",
-                                    border: "1px solid #f59e0b"
+                                    backgroundColor: "rgba(245, 158, 11, 0.22)",
+                                    border: "1px solid rgba(245, 158, 11, 0.65)"
                                 }}
                             />
                             <span>Ghế VIP ({formatCurrency(showtime?.vipPrice)})</span>
@@ -320,7 +331,13 @@ const SeatSelectionPage = () => {
                             <span>Đang chọn</span>
                         </div>
                         <div style={styles.legendItem}>
-                            <span style={{ ...styles.legendBox, backgroundColor: "#94a3b8" }} />
+                            <span
+                                style={{
+                                    ...styles.legendBox,
+                                    backgroundColor: "rgba(100, 116, 139, 0.35)",
+                                    border: "1px solid rgba(100, 116, 139, 0.45)"
+                                }}
+                            />
                             <span>Đã đặt</span>
                         </div>
                     </div>
@@ -329,22 +346,22 @@ const SeatSelectionPage = () => {
                 <div style={styles.summaryCard}>
                     <h3 style={styles.summaryTitle}>Thông tin đặt vé</h3>
                     <div style={styles.summaryRow}>
-                        <span>Phim:</span>
-                        <strong>{showtime?.movie?.title}</strong>
+                        <span className="muted">Phim:</span>
+                        <strong style={styles.strongText}>{showtime?.movie?.title}</strong>
                     </div>
                     <div style={styles.summaryRow}>
-                        <span>Phòng chiếu:</span>
-                        <strong>{showtime?.room?.name}</strong>
+                        <span className="muted">Phòng chiếu:</span>
+                        <strong style={styles.strongText}>{showtime?.room?.name}</strong>
                     </div>
                     <div style={styles.summaryRow}>
-                        <span>Suất chiếu:</span>
-                        <strong>{formatDateTime(showtime?.startTime)}</strong>
+                        <span className="muted">Suất chiếu:</span>
+                        <strong style={styles.strongText}>{formatDateTime(showtime?.startTime)}</strong>
                     </div>
                     <div style={styles.summaryRow}>
-                        <span>
+                        <span className="muted">
                             Ghế đã chọn ({selectedSeats.length}/{MAX_SEATS}):
                         </span>
-                        <strong>
+                        <strong style={styles.strongText}>
                             {selectedSeats.length === 0
                                 ? "Chưa chọn ghế"
                                 : selectedSeats
@@ -365,6 +382,7 @@ const SeatSelectionPage = () => {
                         type="button"
                         disabled={isSubmitDisabled}
                         onClick={handleConfirmBooking}
+                        className="btn btn-primary"
                         style={{
                             ...styles.confirmBtn,
                             opacity: isSubmitDisabled ? 0.5 : 1,
@@ -380,8 +398,8 @@ const SeatSelectionPage = () => {
 };
 
 const styles = {
-    container: { maxWidth: 1100, margin: "24px auto", padding: "0 16px" },
-    centerBox: { textAlign: "center", padding: "60px 16px", fontSize: 16 },
+    container: { maxWidth: 1100, margin: "24px auto", padding: "0 16px", color: "var(--text)" },
+    centerBox: { textAlign: "center", padding: "60px 16px", fontSize: 16, color: "var(--text)" },
     header: {
         display: "flex",
         justifyContent: "space-between",
@@ -393,30 +411,32 @@ const styles = {
     headerLeft: { display: "flex", alignItems: "center", gap: 16 },
     backBtn: {
         padding: "8px 14px",
-        borderRadius: 6,
-        border: "1px solid #cbd5e1",
-        background: "#fff",
+        borderRadius: "var(--radius, 8px)",
+        border: "1px solid var(--border)",
+        background: "var(--surface)",
+        color: "var(--text)",
         cursor: "pointer"
     },
-    title: { margin: 0, fontSize: 22 },
-    subTitle: { margin: "4px 0 0", color: "#475569", fontSize: 14 },
+    title: { margin: 0, fontSize: 22, color: "var(--text)" },
+    subTitle: { margin: "4px 0 0", fontSize: 14 },
+    strongText: { color: "var(--text)" },
     timerBox: {
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
         padding: "8px 16px",
-        borderRadius: 10,
-        border: "1px solid #cbd5e1",
+        borderRadius: "var(--radius, 10px)",
+        border: "1px solid var(--border)",
         minWidth: 135
     },
     timerLabel: { fontSize: 12, opacity: 0.8 },
     timerValue: { fontSize: 20, fontWeight: 700, fontVariantNumeric: "tabular-nums" },
     alertBox: {
-        backgroundColor: "#fef2f2",
-        color: "#b91c1c",
-        border: "1px solid #fecaca",
+        backgroundColor: "rgba(239, 68, 68, 0.14)",
+        color: "#ef4444",
+        border: "1px solid rgba(239, 68, 68, 0.45)",
         padding: "12px 16px",
-        borderRadius: 8,
+        borderRadius: "var(--radius, 8px)",
         marginBottom: 16,
         fontWeight: 500
     },
@@ -427,9 +447,9 @@ const styles = {
         alignItems: "start"
     },
     seatArea: {
-        backgroundColor: "#fff",
-        border: "1px solid #e2e8f0",
-        borderRadius: 12,
+        backgroundColor: "var(--surface)",
+        border: "1px solid var(--border)",
+        borderRadius: "var(--radius, 12px)",
         padding: 24,
         overflowX: "auto"
     },
@@ -438,8 +458,9 @@ const styles = {
         width: "75%",
         margin: "0 auto",
         padding: "8px 0",
-        backgroundColor: "#334155",
-        color: "#f8fafc",
+        backgroundColor: "rgba(148, 163, 184, 0.25)",
+        color: "var(--text)",
+        border: "1px solid var(--border)",
         borderRadius: "4px 4px 20px 20px",
         fontSize: 13,
         letterSpacing: 3,
@@ -447,7 +468,7 @@ const styles = {
     },
     rowsWrapper: { display: "flex", flexDirection: "column", gap: 10, alignItems: "center" },
     seatRow: { display: "flex", alignItems: "center", gap: 12 },
-    rowLabel: { width: 20, textAlign: "center", fontWeight: 700, color: "#64748b" },
+    rowLabel: { width: 20, textAlign: "center", fontWeight: 700 },
     rowSeats: { display: "flex", gap: 8 },
     seatBtn: {
         width: 42,
@@ -463,49 +484,51 @@ const styles = {
         gap: 20,
         marginTop: 28,
         paddingTop: 16,
-        borderTop: "1px solid #e2e8f0",
-        fontSize: 13
+        borderTop: "1px solid var(--border)",
+        fontSize: 13,
+        color: "var(--text)"
     },
     legendItem: { display: "flex", alignItems: "center", gap: 8 },
     legendBox: { width: 18, height: 18, borderRadius: 4, display: "inline-block" },
     summaryCard: {
-        backgroundColor: "#fff",
-        border: "1px solid #e2e8f0",
-        borderRadius: 12,
+        backgroundColor: "var(--surface)",
+        border: "1px solid var(--border)",
+        borderRadius: "var(--radius, 12px)",
         padding: 20
     },
-    summaryTitle: { margin: "0 0 16px", fontSize: 18 },
+    summaryTitle: { margin: "0 0 16px", fontSize: 18, color: "var(--text)" },
     summaryRow: {
         display: "flex",
         justifyContent: "space-between",
         gap: 12,
         marginBottom: 12,
-        fontSize: 14,
-        color: "#334155"
+        fontSize: 14
     },
-    divider: { border: "none", borderTop: "1px solid #e2e8f0", margin: "16px 0" },
+    divider: { border: "none", borderTop: "1px solid var(--border)", margin: "16px 0" },
     totalRow: {
         display: "flex",
         justifyContent: "space-between",
         alignItems: "center",
-        marginBottom: 20
+        marginBottom: 20,
+        color: "var(--text)"
     },
-    totalPrice: { fontSize: 20, fontWeight: 700, color: "#dc2626" },
+    totalPrice: { fontSize: 20, fontWeight: 700, color: "#ef4444" },
     confirmBtn: {
         width: "100%",
         padding: "12px 16px",
         backgroundColor: "#dc2626",
         color: "#fff",
         border: "none",
-        borderRadius: 8,
+        borderRadius: "var(--radius, 8px)",
         fontSize: 15,
         fontWeight: 600
     },
     secondaryBtn: {
         padding: "8px 16px",
-        borderRadius: 6,
-        border: "1px solid #cbd5e1",
-        background: "#fff",
+        borderRadius: "var(--radius, 6px)",
+        border: "1px solid var(--border)",
+        background: "var(--surface)",
+        color: "var(--text)",
         cursor: "pointer"
     }
 };
