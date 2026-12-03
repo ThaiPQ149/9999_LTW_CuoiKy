@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate, useParams } from "react-router-dom";
+import api from "../../api/axios";
 import bookingApi from "../../api/bookingApi";
 import { MAX_SEATS, clearSeats, setShowtime, toggleSeat } from "../../features/seats/seatSlice";
 
 const HOLD_SECONDS = 5 * 60; // 5 phút = 300 giây
+const OBJECT_ID_REGEX = /^[0-9a-fA-F]{24}$/;
 
 const formatCurrency = (amount) =>
     new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(amount || 0);
@@ -27,13 +29,14 @@ const formatCountdown = (totalSeconds) => {
 };
 
 const SeatSelectionPage = () => {
-    const { showtimeId } = useParams();
+    const { showtimeId: paramShowtimeId } = useParams();
     const navigate = useNavigate();
     const dispatch = useDispatch();
 
     // 1. Lấy danh sách ghế đang chọn từ Redux Toolkit
     const selectedSeats = useSelector((state) => state.seats.selectedSeats);
 
+    const [resolvedShowtimeId, setResolvedShowtimeId] = useState("");
     const [showtime, setShowtimeData] = useState(null);
     const [seats, setSeats] = useState([]);
     const [secondsLeft, setSecondsLeft] = useState(HOLD_SECONDS);
@@ -45,15 +48,42 @@ const SeatSelectionPage = () => {
     useEffect(() => {
         let isMounted = true;
 
-        // 2. Đồng bộ showtimeId vào Redux store khi vào trang
-        dispatch(setShowtime(showtimeId));
-
         const loadSeats = async () => {
             setLoading(true);
             setError("");
             setSecondsLeft(HOLD_SECONDS);
+
             try {
-                const res = await bookingApi.getSeatsByShowtime(showtimeId);
+                let targetId = paramShowtimeId;
+
+                // Tự thích ứng nếu trang trước điều hướng sang /booking/undefined
+                if (!targetId || targetId === "undefined") {
+                    const stRes = await api.get("/showtimes", {
+                        params: { upcoming: true, limit: 1 }
+                    });
+                    const firstShowtime = stRes.data?.showtimes?.[0];
+                    targetId = firstShowtime?._id || firstShowtime?.id || "";
+
+                    if (targetId && isMounted) {
+                        navigate(`/booking/${targetId}`, { replace: true });
+                    }
+                }
+
+                if (!OBJECT_ID_REGEX.test(targetId)) {
+                    if (isMounted) {
+                        setError("Không tìm thấy suất chiếu hợp lệ để chọn ghế.");
+                        setLoading(false);
+                    }
+                    return;
+                }
+
+                if (isMounted) {
+                    setResolvedShowtimeId(targetId);
+                    // 2. Đồng bộ showtimeId thật vào Redux store
+                    dispatch(setShowtime(targetId));
+                }
+
+                const res = await bookingApi.getSeatsByShowtime(targetId);
                 if (!isMounted) return;
                 setShowtimeData(res.data.showtime);
                 setSeats(res.data.seats || []);
@@ -70,7 +100,7 @@ const SeatSelectionPage = () => {
         return () => {
             isMounted = false;
         };
-    }, [showtimeId, dispatch]);
+    }, [paramShowtimeId, dispatch, navigate]);
 
     // Bộ đếm ngược 5 phút giữ ghế -> hết giờ dispatch clearSeats()
     useEffect(() => {
@@ -136,13 +166,13 @@ const SeatSelectionPage = () => {
     );
 
     const handleConfirmBooking = async () => {
-        if (selectedSeats.length === 0 || submitting || secondsLeft === 0) return;
+        if (selectedSeats.length === 0 || submitting || secondsLeft === 0 || !resolvedShowtimeId) return;
 
         try {
             setSubmitting(true);
             setNotice("");
             const payload = {
-                showtimeId,
+                showtimeId: resolvedShowtimeId,
                 seats: selectedSeats.map(({ row, number }) => ({ row, number }))
             };
             await bookingApi.createBooking(payload);
@@ -157,7 +187,7 @@ const SeatSelectionPage = () => {
             setNotice(msg);
 
             if (status === 409) {
-                const res = await bookingApi.getSeatsByShowtime(showtimeId);
+                const res = await bookingApi.getSeatsByShowtime(resolvedShowtimeId);
                 const latestSeats = res.data.seats || [];
                 setSeats(latestSeats);
 
