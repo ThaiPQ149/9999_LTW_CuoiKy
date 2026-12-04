@@ -416,3 +416,15 @@ a {
         animation: none;
     }
 }
+.seat-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 24px;
+  align-items: start;
+}
+
+@media (max-width: 768px) {
+  .seat-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

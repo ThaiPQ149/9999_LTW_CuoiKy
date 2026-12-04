@@ -83,25 +83,31 @@ const SeatSelectionPage = () => {
         };
     }, [showtimeId, dispatch]);
 
-    // Bộ đếm ngược 5 phút giữ ghế -> hết giờ dispatch clearSeats()
+    // Bộ đếm ngược thuần túy: chỉ giảm secondsLeft mỗi giây (không gọi side-effect bên trong updater)
     useEffect(() => {
-        if (loading || error) return;
+        if (loading || error || secondsLeft <= 0) return;
 
         const timer = setInterval(() => {
-            setSecondsLeft((prev) => {
-                if (prev === 1) {
-                    clearInterval(timer);
-                    dispatch(clearSeats());
-                    alert("Đã hết 5 phút giữ ghế! Vui lòng chọn lại suất chiếu.");
-                    navigate(-1);
-                    return 0;
-                }
-                return prev - 1;
-            });
+            setSecondsLeft((prev) => (prev > 0 ? prev - 1 : 0));
         }, 1000);
 
         return () => clearInterval(timer);
-    }, [loading, error, navigate, dispatch]);
+    }, [loading, error, secondsLeft]);
+
+    // Xử lý khi hết giờ giữ ghế (chạy đúng 1 lần kể cả trong StrictMode)
+    useEffect(() => {
+        if (loading || error || secondsLeft > 0) return;
+
+        dispatch(clearSeats());
+        alert("Đã hết 5 phút giữ ghế! Vui lòng chọn lại suất chiếu.");
+
+        const movieId =
+            showtime?.movie?._id ||
+            showtime?.movie?.id ||
+            (typeof showtime?.movieId === "object" ? showtime.movieId?._id : showtime?.movieId);
+
+        navigate(movieId ? `/movies/${movieId}` : "/", { replace: true });
+    }, [loading, error, secondsLeft, showtime, dispatch, navigate]);
 
     const rows = useMemo(() => {
         const grouped = {};
@@ -244,7 +250,7 @@ const SeatSelectionPage = () => {
 
             {notice && <div style={styles.alertBox}>{notice}</div>}
 
-            <div style={styles.mainGrid}>
+            <div className="seat-layout">
                 <div style={styles.seatArea}>
                     <div style={styles.screenWrapper}>
                         <div style={styles.screenBar}>MÀN HÌNH CHIẾU</div>
@@ -439,12 +445,6 @@ const styles = {
         borderRadius: "var(--radius, 8px)",
         marginBottom: 16,
         fontWeight: 500
-    },
-    mainGrid: {
-        display: "grid",
-        gridTemplateColumns: "1fr 320px",
-        gap: 24,
-        alignItems: "start"
     },
     seatArea: {
         backgroundColor: "var(--surface)",
