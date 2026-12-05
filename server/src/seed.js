@@ -28,10 +28,46 @@ const seed = async () => {
     ]);
 
     const movies = await Movie.create([
-        { title: "Hành Tinh Cuối Cùng", genre: ["Khoa học viễn tưởng", "Phiêu lưu"], duration: 120, status: "now_showing", releaseDate: new Date("2026-10-01"), description: "Phim mẫu 1", poster: "", trailer: "" },
-        { title: "Mùa Hè Năm Ấy", genre: ["Tình cảm", "Chính kịch"], duration: 105, status: "now_showing", releaseDate: new Date("2026-10-15"), description: "Phim mẫu 2", poster: "", trailer: "" },
-        { title: "Đừng Bỏ Em Một Mình", genre: ["Kinh dị"], duration: 95, status: "now_showing", releaseDate: new Date("2026-11-01"), description: "Phim mẫu 3", poster: "", trailer: "" },
-        { title: "Siêu Nhân", genre: ["Hoạt hình", "Gia đình"], duration: 90, status: "coming_soon", releaseDate: new Date("2026-12-20"), description: "Phim mẫu 4", poster: "", trailer: "" }
+    {
+      title: "Dune: Hành Tinh Cát - Phần Hai",
+      genre: ["Khoa học viễn tưởng", "Phiêu lưu", "Hành động"],
+      duration: 166,
+      status: "now_showing",
+      releaseDate: new Date("2026-11-15"),
+      description: "Paul Atreides hợp nhất với Chani và người Fremen để trả thù những kẻ đã hủy hoại gia tộc mình.",
+      poster: "https://image.tmdb.org/t/p/w500/1pdfLvkbY9ohJlCjQH2CZjjYVvJ.jpg",
+      trailer: "https://www.youtube.com/watch?v=Way9Dexny3w"
+    },
+    {
+      title: "Inside Out 2: Những Mảnh Ghép Cảm Xúc 2",
+      genre: ["Hoạt hình", "Gia đình", "Hài hước"],
+      duration: 96,
+      status: "now_showing",
+      releaseDate: new Date("2026-11-20"),
+      description: "Khi Riley bước vào tuổi thiếu niên, trụ sở cảm xúc bất ngờ đón nhận thêm những thành viên mới đầy hỗn loạn.",
+      poster: "https://image.tmdb.org/t/p/w500/vpnVM9B6NMmQpWeZvzLvDESb2QY.jpg",
+      trailer: "https://www.youtube.com/watch?v=LEjhY15eCx0"
+    },
+    {
+      title: "Deadpool & Wolverine",
+      genre: ["Hành động", "Hài hước", "Siêu anh hùng"],
+      duration: 128,
+      status: "now_showing",
+      releaseDate: new Date("2026-11-28"),
+      description: "Wade Wilson hợp tác bất đắc dĩ cùng Wolverine trong một nhiệm vụ thay đổi lịch sử đa vũ trụ.",
+      poster: "https://image.tmdb.org/t/p/w500/8cdWjvZQUExUUTzyp4t6EDMubfO.jpg",
+      trailer: "https://www.youtube.com/watch?v=73_1biulkYk"
+    },
+    {
+      title: "Avatar: Lửa Và Tro Tàn",
+      genre: ["Khoa học viễn tưởng", "Phiêu lưu", "Giả tưởng"],
+      duration: 180,
+      status: "coming_soon",
+      releaseDate: new Date("2026-12-25"),
+      description: "Gia đình Jake Sully đối mặt với một bộ tộc Na'vi mới đầy hiếu chiến sinh sống tại vùng núi lửa Pandora.",
+      poster: "https://image.tmdb.org/t/p/w500/t6HIqrRAclMCA60NsSmeqe9RmNV.jpg",
+      trailer: "https://www.youtube.com/watch?v=d9MyW72ELq0"
+    }
     ]);
 
     const rooms = await Room.create([
