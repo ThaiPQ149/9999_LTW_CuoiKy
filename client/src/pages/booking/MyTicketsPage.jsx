@@ -364,6 +364,7 @@ const styles = {
     listWrapper: { display: "flex", flexDirection: "column", gap: 16 },
     card: {
         display: "flex",
+        flexWrap: "wrap",
         gap: 16,
         backgroundColor: "var(--surface)",
         border: "1px solid var(--border)",
@@ -371,7 +372,7 @@ const styles = {
         padding: 16
     },
     poster: { width: 90, height: 130, objectFit: "cover", borderRadius: 8, flexShrink: 0 },
-    cardBody: { flex: 1, display: "flex", flexDirection: "column", justifyContent: "space-between" },
+    cardBody: { flex: 1, minWidth: 200, display: "flex", flexDirection: "column", justifyContent: "space-between" },
     cardTop: { display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 },
     movieTitle: { margin: 0, fontSize: 18, color: "var(--text)" },
     badge: {
@@ -384,6 +385,7 @@ const styles = {
     metaText: { margin: "6px 0", fontSize: 14 },
     cardBottom: {
         display: "flex",
+        flexWrap: "wrap",
         justifyContent: "space-between",
         alignItems: "center",
         marginTop: 10,
@@ -399,6 +401,7 @@ const styles = {
         borderRadius: 6,
         fontSize: 13,
         fontWeight: 600,
+        whiteSpace: "nowrap",
         cursor: "pointer"
     },
     mutedNote: { fontSize: 12, fontStyle: "italic" },

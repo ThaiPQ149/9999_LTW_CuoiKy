@@ -92,7 +92,7 @@ export const getMovies = async (req, res, next) => {
     }
 
     if (typeof genre === "string" && genre.trim()) {
-      filter.genre = genre.trim();
+      filter.genre = { $regex: escapeRegex(genre.trim()), $options: "i" };
     }
 
     if (typeof status === "string" && VALID_STATUSES.includes(status.trim())) {
